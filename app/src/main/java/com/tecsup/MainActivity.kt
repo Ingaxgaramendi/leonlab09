@@ -3,22 +3,25 @@ package com.tecsup
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tecsup.data.local.AppDatabase
@@ -38,8 +41,16 @@ class MainActivity : ComponentActivity() {
             database.postDao()
         )
         setContent {
-            val viewModel = PostViewModel(repository)
-            TecsupApp(viewModel)
+            // Aplicamos el tema Material 3 para colores y estilos modernos
+            MaterialTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    val viewModel = PostViewModel(repository)
+                    TecsupApp(viewModel)
+                }
+            }
         }
     }
 }
@@ -48,38 +59,74 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun TecsupApp(viewModel: PostViewModel) {
     val navController = rememberNavController()
+    
+    // Rastreamos la ruta actual para actualizar el estado de los botones de navegación
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = {
-                    Text("Tecsup Posts App - Rivera ")
-                }
+                    Text(
+                        text = "Tecsup Posts - Rivera",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                },
+                // Color de fondo sutil para la barra superior
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                )
             )
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                tonalElevation = 8.dp
+            ) {
+                // Configuración Item Inicio
+                val homeSelected = currentDestination?.hierarchy?.any { it.route == "home" } == true
                 NavigationBarItem(
-                    selected = false,
+                    selected = homeSelected,
+                    label = { Text("Inicio") },
                     onClick = {
-                        navController.navigate("home")
+                        navController.navigate("home") {
+                            // Evita acumular pantallas en el historial
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     },
                     icon = {
-                        Icon(Icons.Default.Home, contentDescription = "Inicio")
-                    },
-                    label = {
-                        Text("Inicio")
+                        Icon(
+                            imageVector = if (homeSelected) Icons.Default.Home else Icons.Outlined.Home,
+                            contentDescription = "Inicio"
+                        )
                     }
                 )
+
+                // Configuración Item Favoritos
+                val favSelected = currentDestination?.hierarchy?.any { it.route == "favorites" } == true
                 NavigationBarItem(
-                    selected = false,
+                    selected = favSelected,
+                    label = { Text("Favoritos") },
                     onClick = {
-                        navController.navigate("favorites")
+                        navController.navigate("favorites") {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     },
                     icon = {
-                        Icon(Icons.Default.Favorite, contentDescription = "Favoritos")
-                    },
-                    label = {
-                        Text("Favoritos")
+                        Icon(
+                            imageVector = if (favSelected) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = "Favoritos"
+                        )
                     }
                 )
             }
